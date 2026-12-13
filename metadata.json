@@ -1,0 +1,6 @@
+{
+  "name": "Ego Striker",
+  "description": "A fast-paced landscape 16-bit pixel art Blue Lock soccer game featuring Egoist strikers, Direct Shots, Flow awakenings, and 3v3 / 1v11 trials.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

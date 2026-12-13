@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">Ego Striker</string>
+    <string name="game_subtitle">BLUE LOCK PIXEL SOCCER</string>
+    <string name="kick_off">KICK OFF</string>
+    <string name="select_striker">SELECT EGOIST</string>
+    <string name="select_mode">SELECT TRIAL</string>
+    <string name="play_again">REMATCH</string>
+    <string name="change_striker">CHANGE EGOIST</string>
+    <string name="btn_shoot">SHOOT</string>
+    <string name="btn_dribble">DRIBBLE</string>
+    <string name="btn_pass">PASS</string>
+    <string name="btn_call">CALL</string>
+    <string name="btn_dash">DASH</string>
+    <string name="btn_tackle">STEAL</string>
+    <string name="btn_flow">FLOW</string>
+    <string name="skill_shop">SKILL SHOP</string>
+    <string name="online_pvp">ONLINE PVP</string>
+    <string name="paused_title">MATCH PAUSED</string>
+    <string name="resume_match">RESUME</string>
+    <string name="quit_match">FORFEIT</string>
+</resources>

@@ -1,0 +1,84 @@
+{
+  "entities": {
+    "UserStats": {
+      "title": "UserStats",
+      "description": "Authenticated player online career record (zero PII).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the player." },
+        "displayName": { "type": "string", "description": "Public striker callsign." },
+        "wins": { "type": "integer", "description": "Total online wins." },
+        "losses": { "type": "integer", "description": "Total online losses." },
+        "goalsScored": { "type": "integer", "description": "Total online goals scored." },
+        "matchesPlayed": { "type": "integer", "description": "Total online matches completed." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp updated on each match." }
+      },
+      "required": ["userId", "displayName", "wins", "losses", "goalsScored", "matchesPlayed", "createdAt", "updatedAt"]
+    },
+    "OnlineMatch": {
+      "title": "OnlineMatch",
+      "description": "Real-time 1v1 or 2v2 online Blue Lock match room and live state snapshot.",
+      "type": "object",
+      "properties": {
+        "hostUid": { "type": "string" },
+        "hostName": { "type": "string" },
+        "hostStrikerId": { "type": "string" },
+        "guestUid": { "type": "string" },
+        "guestName": { "type": "string" },
+        "guestStrikerId": { "type": "string" },
+        "roomCode": { "type": "string" },
+        "mode": { "type": "string", "enum": ["ONLINE_1V1", "ONLINE_2V2"] },
+        "status": { "type": "string", "enum": ["waiting", "playing", "finished"] },
+        "memberUids": { "type": "array" },
+        "blueScore": { "type": "integer" },
+        "rivalScore": { "type": "integer" },
+        "timeRemaining": { "type": "number" },
+        "phase": { "type": "string" },
+        "hostX": { "type": "number" },
+        "hostY": { "type": "number" },
+        "hostVx": { "type": "number" },
+        "hostVy": { "type": "number" },
+        "hostFacingRight": { "type": "boolean" },
+        "guestX": { "type": "number" },
+        "guestY": { "type": "number" },
+        "guestVx": { "type": "number" },
+        "guestVy": { "type": "number" },
+        "guestFacingRight": { "type": "boolean" },
+        "guestActionSeq": { "type": "integer" },
+        "guestActionType": { "type": "string" },
+        "guestInputX": { "type": "number" },
+        "guestInputY": { "type": "number" },
+        "ballX": { "type": "number" },
+        "ballY": { "type": "number" },
+        "ballZ": { "type": "number" },
+        "ballVx": { "type": "number" },
+        "ballVy": { "type": "number" },
+        "ballOwnerSide": { "type": "string" },
+        "cutInTitle": { "type": "string" },
+        "winnerUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "hostUid", "hostName", "hostStrikerId", "roomCode", "mode", "status", "memberUids",
+        "blueScore", "rivalScore", "timeRemaining", "phase",
+        "hostX", "hostY", "hostVx", "hostVy", "hostFacingRight",
+        "guestX", "guestY", "guestVx", "guestVy", "guestFacingRight",
+        "guestActionSeq", "guestActionType", "guestInputX", "guestInputY",
+        "ballX", "ballY", "ballZ", "ballVx", "ballVy", "ballOwnerSide",
+        "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserStats" },
+      "description": "Authenticated user's own online career statistics."
+    },
+    "/online_matches/{matchId}": {
+      "schema": { "$ref": "#/entities/OnlineMatch" },
+      "description": "Real-time online multiplayer match rooms."
+    }
+  }
+}

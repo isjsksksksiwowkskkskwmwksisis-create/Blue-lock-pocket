@@ -1,0 +1,213 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Deny-by-default fallback
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[A-Za-z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isNum(v) {
+      return v is int || v is float;
+    }
+
+    function isValidUserStats(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'displayName', 'wins', 'losses',
+          'goalsScored', 'matchesPlayed', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'displayName', 'wins', 'losses',
+          'goalsScored', 'matchesPlayed', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 24
+        && data.wins is int && data.wins >= 0 && data.wins <= 100000
+        && data.losses is int && data.losses >= 0 && data.losses <= 100000
+        && data.goalsScored is int && data.goalsScored >= 0 && data.goalsScored <= 1000000
+        && data.matchesPlayed is int && data.matchesPlayed >= 0 && data.matchesPlayed <= 200000
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMatchCreate(data, matchId) {
+      return data.keys().hasAll([
+          'hostUid', 'hostName', 'hostStrikerId', 'roomCode', 'mode', 'status', 'memberUids',
+          'blueScore', 'rivalScore', 'timeRemaining', 'phase',
+          'hostX', 'hostY', 'hostVx', 'hostVy', 'hostFacingRight',
+          'guestX', 'guestY', 'guestVx', 'guestVy', 'guestFacingRight',
+          'guestActionSeq', 'guestActionType', 'guestInputX', 'guestInputY',
+          'ballX', 'ballY', 'ballZ', 'ballVx', 'ballVy', 'ballOwnerSide',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'hostUid', 'hostName', 'hostStrikerId', 'roomCode', 'mode', 'status', 'memberUids',
+          'blueScore', 'rivalScore', 'timeRemaining', 'phase',
+          'hostX', 'hostY', 'hostVx', 'hostVy', 'hostFacingRight',
+          'guestX', 'guestY', 'guestVx', 'guestVy', 'guestFacingRight',
+          'guestActionSeq', 'guestActionType', 'guestInputX', 'guestInputY',
+          'ballX', 'ballY', 'ballZ', 'ballVx', 'ballVy', 'ballOwnerSide',
+          'createdAt', 'updatedAt'
+        ])
+        && data.hostUid == request.auth.uid
+        && data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 24
+        && data.hostStrikerId is string && data.hostStrikerId.size() >= 1 && data.hostStrikerId.size() <= 24
+        && data.roomCode == matchId && data.roomCode.size() >= 4 && data.roomCode.size() <= 16
+        && data.mode in ['ONLINE_1V1', 'ONLINE_2V2']
+        && data.status == 'waiting'
+        && data.memberUids is list && data.memberUids.size() == 1 && data.memberUids[0] == request.auth.uid
+        && data.blueScore == 0
+        && data.rivalScore == 0
+        && isNum(data.timeRemaining) && data.timeRemaining > 0 && data.timeRemaining <= 300
+        && data.phase == 'KICKOFF'
+        && isNum(data.hostX) && isNum(data.hostY) && isNum(data.hostVx) && isNum(data.hostVy)
+        && data.hostFacingRight is bool
+        && isNum(data.guestX) && isNum(data.guestY) && isNum(data.guestVx) && isNum(data.guestVy)
+        && data.guestFacingRight is bool
+        && data.guestActionSeq == 0
+        && data.guestActionType == 'NONE'
+        && isNum(data.guestInputX) && isNum(data.guestInputY)
+        && isNum(data.ballX) && isNum(data.ballY) && isNum(data.ballZ) && isNum(data.ballVx) && isNum(data.ballVy)
+        && data.ballOwnerSide == 'NONE'
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidHostSync(data) {
+      return request.auth.uid == existing().hostUid
+        && data.status in ['waiting', 'playing', 'finished']
+        && data.blueScore is int && data.blueScore >= 0 && data.blueScore <= 99
+        && data.rivalScore is int && data.rivalScore >= 0 && data.rivalScore <= 99
+        && isNum(data.timeRemaining) && data.timeRemaining >= 0 && data.timeRemaining <= 300
+        && data.phase in ['KICKOFF', 'PLAYING', 'GOAL_CELEBRATION', 'PAUSED', 'FULL_TIME']
+        && isNum(data.hostX) && data.hostX >= -100 && data.hostX <= 1700
+        && isNum(data.hostY) && data.hostY >= -100 && data.hostY <= 1000
+        && isNum(data.hostVx) && isNum(data.hostVy)
+        && data.hostFacingRight is bool
+        && isNum(data.guestX) && data.guestX >= -100 && data.guestX <= 1700
+        && isNum(data.guestY) && data.guestY >= -100 && data.guestY <= 1000
+        && isNum(data.guestVx) && isNum(data.guestVy)
+        && data.guestFacingRight is bool
+        && isNum(data.ballX) && data.ballX >= -150 && data.ballX <= 1750
+        && isNum(data.ballY) && data.ballY >= -100 && data.ballY <= 1000
+        && isNum(data.ballZ) && data.ballZ >= 0 && data.ballZ <= 500
+        && isNum(data.ballVx) && isNum(data.ballVy)
+        && data.ballOwnerSide in ['NONE', 'BLUE_LOCK', 'RIVAL']
+        && (!('cutInTitle' in data) || (data.cutInTitle is string && data.cutInTitle.size() <= 64))
+        && (!('winnerUid' in data) || (data.winnerUid is string && data.winnerUid.size() <= 128))
+        && data.updatedAt is timestamp && data.updatedAt <= request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'blueScore', 'rivalScore', 'timeRemaining', 'phase',
+          'hostX', 'hostY', 'hostVx', 'hostVy', 'hostFacingRight',
+          'guestX', 'guestY', 'guestVx', 'guestVy', 'guestFacingRight',
+          'ballX', 'ballY', 'ballZ', 'ballVx', 'ballVy', 'ballOwnerSide',
+          'cutInTitle', 'winnerUid', 'updatedAt'
+        ]);
+    }
+
+    function isValidGuestJoin(data) {
+      return existing().status == 'waiting'
+        && !('guestUid' in existing())
+        && request.auth.uid != existing().hostUid
+        && data.status == 'playing'
+        && data.guestUid == request.auth.uid
+        && data.guestName is string && data.guestName.size() >= 1 && data.guestName.size() <= 24
+        && data.guestStrikerId is string && data.guestStrikerId.size() >= 1 && data.guestStrikerId.size() <= 24
+        && data.memberUids is list && data.memberUids.size() == 2
+        && existing().hostUid in data.memberUids
+        && request.auth.uid in data.memberUids
+        && data.updatedAt is timestamp && data.updatedAt <= request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'guestUid', 'guestName', 'guestStrikerId', 'memberUids', 'status', 'updatedAt'
+        ]);
+    }
+
+    function isValidGuestInput(data) {
+      return ('guestUid' in existing())
+        && request.auth.uid == existing().guestUid
+        && existing().status == 'playing'
+        && isNum(data.guestInputX) && data.guestInputX >= -1.5 && data.guestInputX <= 1.5
+        && isNum(data.guestInputY) && data.guestInputY >= -1.5 && data.guestInputY <= 1.5
+        && data.guestActionSeq is int && data.guestActionSeq >= 0
+        && data.guestActionType in ['NONE', 'SHOOT_PRESS', 'SHOOT_RELEASE', 'DRIBBLE', 'PASS', 'DASH', 'FLOW']
+        && data.updatedAt is timestamp && data.updatedAt <= request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'guestInputX', 'guestInputY', 'guestActionSeq', 'guestActionType', 'updatedAt'
+        ]);
+    }
+
+    function isValidGuestForfeit(data) {
+      return ('guestUid' in existing())
+        && request.auth.uid == existing().guestUid
+        && existing().status == 'playing'
+        && data.status == 'finished'
+        && data.winnerUid == existing().hostUid
+        && data.updatedAt is timestamp && data.updatedAt <= request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'winnerUid', 'updatedAt'
+        ]);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(userId)
+        && isValidUserStats(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(userId)
+        && isValidUserStats(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'displayName', 'wins', 'losses', 'goalsScored', 'matchesPlayed', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    match /online_matches/{matchId} {
+      allow get: if isSignedIn() && isValidId(matchId)
+        && (resource == null || existing().status == 'waiting' || request.auth.uid in existing().memberUids);
+
+      allow list: if isSignedIn()
+        && (resource.data.status == 'waiting' || request.auth.uid in resource.data.memberUids);
+
+      allow create: if isSignedIn() && isValidId(matchId)
+        && isValidMatchCreate(incoming(), matchId);
+
+      allow update: if isSignedIn() && isValidId(matchId)
+        && resource != null
+        && existing().status != 'finished'
+        && (
+          isValidGuestJoin(incoming())
+          || isValidHostSync(incoming())
+          || isValidGuestInput(incoming())
+          || isValidGuestForfeit(incoming())
+        );
+
+      allow delete: if isSignedIn() && isValidId(matchId)
+        && resource != null
+        && request.auth.uid == existing().hostUid
+        && existing().status == 'waiting';
+    }
+  }
+}
